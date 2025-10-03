@@ -6,6 +6,11 @@ import com.ashish.app.courseservicesep25.dto.CourseResponseDTO;
 import com.ashish.app.courseservicesep25.dto.ServiceResponse;
 import com.ashish.app.courseservicesep25.service.CourseService;
 import com.ashish.app.courseservicesep25.util.AppUtils;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +30,15 @@ public class CourseController {
         this.courseService = courseService;
     }
 
+    @Operation(summary = "Add new course")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "New course added successfully",
+                    // content is optional
+                    content = {
+                            @Content(mediaType = "application/json", schema = @Schema(implementation = CourseResponseDTO.class))
+                    }),
+            @ApiResponse(responseCode = "400", description = "Validation error")
+    })
     @PostMapping
     public ServiceResponse<CourseResponseDTO> addCourse(@RequestBody @Valid CourseRequestDTO course) {
         log.info("CourseController::addCourse request payload: {}", AppUtils.convertObjectToJson(course));
@@ -33,21 +47,33 @@ public class CourseController {
         return serviceResponse;
     }
 
+    @Operation(summary = "Add multiple courses")
     @PostMapping("/add-courses")
     public ServiceResponse<List<CourseResponseDTO>> addCourses(@RequestBody @Valid List<CourseRequestDTO> courses) {
         return new ServiceResponse<>(HttpStatus.CREATED, courseService.addMultipleCourses(courses));
     }
 
+    @Operation(summary = "Get all courses")
     @GetMapping
     public ServiceResponse<List<CourseResponseDTO>> getAllCourses() {
         return new ServiceResponse<>(HttpStatus.OK, courseService.viewAllCourses());
     }
 
+    @Operation(summary = "Find course by courseId")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Course Found",
+            // content is optional
+            content = {
+                    @Content(mediaType = "application/json", schema = @Schema(implementation = CourseResponseDTO.class))
+            }),
+            @ApiResponse(responseCode = "400", description = "Course not found for this courseId")
+    })
     @GetMapping("/{id}")
     public ServiceResponse<CourseResponseDTO> getCourseByIdInPath(@PathVariable Integer id) {
         return new ServiceResponse<>(HttpStatus.OK, courseService.viewCourseById(id));
     }
 
+    @Operation(summary = "Get number of courses by course type")
     @GetMapping("/getcoursetypecount")
     public ServiceResponse<?> getCourseTypeCount(@RequestParam(required = false) String courseType) {
         if (courseType == null) {
@@ -56,7 +82,7 @@ public class CourseController {
         return new ServiceResponse<>(HttpStatus.OK, courseService.getCourseTypeCount(CourseType.valueOf(courseType.toUpperCase())));
     }
 
-
+    @Operation(summary = "Delete course by course Id")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteCourseById(@PathVariable Integer id) {
         log.info("CourseController::deleteCourseById deleting course with id: {}", id);
@@ -64,6 +90,7 @@ public class CourseController {
         return new ResponseEntity<>("", HttpStatus.NO_CONTENT);
     }
 
+    @Operation(summary = "Update Course by course Id")
     @PutMapping("/{id}")
     public ServiceResponse<CourseResponseDTO> updateCourse(@RequestBody @Valid CourseRequestDTO course, @PathVariable Integer id) {
         log.info("CourseController::updateCourse request payload: {} & id {}", AppUtils.convertObjectToJson(course), id);
